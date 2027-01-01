@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LazyCut</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-state="empty">
+  <header class="titlebar" id="titlebar">
+    <div class="titlebar-left">
+      <div class="traffic-lights" id="trafficLights">
+        <button class="dot dot-close" id="btnClose" aria-label="Close"></button>
+        <button class="dot dot-min" id="btnMin" aria-label="Minimize"></button>
+        <button class="dot dot-max" id="btnMax" aria-label="Maximize"></button>
+      </div>
+
+      <button class="back-btn" id="btnCloseVideo">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 3.5L5.5 8L10 12.5" />
+        </svg>
+        <span>Close</span>
+      </button>
+    </div>
+
+    <div class="titlebar-center">
+      <span class="brand-name" id="brandName">LazyCut</span>
+      <span class="active-filename" id="activeFilename"></span>
+      <span class="active-specs" id="activeSpecs"></span>
+    </div>
+
+    <div class="titlebar-right"></div>
+  </header>
+
+  <div class="notice-bar hidden" id="ffmpegBanner">
+    <span>FFmpeg not detected. Run <code>setup-ffmpeg.ps1</code> or add FFmpeg to PATH, then restart.</span>
+  </div>
+
+  <main class="workspace-empty" id="emptyState">
+    <div class="import-canvas" id="importCanvas">
+      <button class="import-target" id="btnOpenEmpty" aria-label="Open Video">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14" />
+          <path d="M5 12h14" />
+        </svg>
+      </button>
+
+      <div class="import-copy">
+        <h1>Open a video</h1>
+        <p>Drop a file anywhere to get started.</p>
+      </div>
+
+      <button class="btn-primary" id="btnBrowseCenter">Open Video</button>
+
+      <div class="recent-strip hidden" id="recentStrip">
+        <span class="recent-label">Recent</span>
+        <div class="recent-list" id="recentList"></div>
+      </div>
+    </div>
+  </main>
+
+  <main class="workspace-editor" id="editorState">
+    <section class="video-stage" id="videoStage">
+      <div class="video-frame" id="videoFrame">
+        <div class="video-viewport" id="videoViewport">
+          <video id="videoPlayer" playsinline preload="metadata"></video>
+        </div>
+
+        <div class="crop-overlay hidden" id="cropOverlay">
+          <div class="crop-box" id="cropBox">
+            <div class="crop-grid"></div>
+            <div class="crop-handle nw" data-handle="nw"></div>
+            <div class="crop-handle ne" data-handle="ne"></div>
+            <div class="crop-handle sw" data-handle="sw"></div>
+            <div class="crop-handle se" data-handle="se"></div>
+          </div>
+        </div>
+
+        <button class="stage-play-pill" id="stagePlayPill" aria-label="Play video">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5.5v13l11-6.5z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="crop-bar hidden" id="cropBar">
+        <label class="crop-res-field">
+          <span>W</span>
+          <input type="text" inputmode="numeric" id="cropWidthInput" class="crop-res-input timecode" />
+        </label>
+        <span class="crop-res-x">×</span>
+        <label class="crop-res-field">
+          <span>H</span>
+          <input type="text" inputmode="numeric" id="cropHeightInput" class="crop-res-input timecode" />
+        </label>
+        <button class="crop-action-btn" id="btnResetCrop">Reset</button>
+        <button class="crop-confirm-btn" id="btnConfirmCrop">Confirm Crop</button>
+      </div>
+
+      <div class="proxy-pill hidden" id="proxyPill">
+        Proxy Preview
+      </div>
+    </section>
+
+    <section class="trim-dock" id="trimDock">
+      <div class="transport-row">
+        <div class="transport-left timecode">
+          <span class="time-current" id="currentTimeLabel">00:00.00</span>
+          <span class="time-sep">/</span>
+          <span class="time-total" id="totalTimeLabel">00:00.00</span>
+        </div>
+
+        <div class="transport-center">
+          <button class="icon-btn" id="btnStepBack" aria-label="Previous frame">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4.5" y1="4.5" x2="4.5" y2="13.5" />
+              <path d="M13.5 4.5L7.5 9L13.5 13.5V4.5Z" />
+            </svg>
+          </button>
+
+          <button class="icon-btn play-btn" id="btnPlayPause" aria-label="Play or pause">
+            <svg id="iconPlay" viewBox="0 0 18 18" fill="currentColor">
+              <path d="M5.5 3.8L14.2 9L5.5 14.2V3.8Z" />
+            </svg>
+            <svg id="iconPause" class="hidden" viewBox="0 0 18 18" fill="currentColor">
+              <rect x="4.5" y="4" width="3.2" height="10" rx="0.8" />
+              <rect x="10.3" y="4" width="3.2" height="10" rx="0.8" />
+            </svg>
+          </button>
+
+          <button class="icon-btn" id="btnStepFwd" aria-label="Next frame">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="13.5" y1="4.5" x2="13.5" y2="13.5" />
+              <path d="M4.5 4.5L10.5 9L4.5 13.5V4.5Z" />
+            </svg>
+          </button>
+
+          <span class="v-divider"></span>
+
+          <button class="icon-btn" id="btnLoopCut" aria-label="Preview selection">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 5H6.5A3.5 3.5 0 0 0 3 8.5V9" />
+              <path d="M11 3l2 2-2 2" />
+              <path d="M5 13h6.5A3.5 3.5 0 0 0 15 9.5V9" />
+              <path d="M7 15l-2-2 2-2" />
+            </svg>
+          </button>
+
+          <div class="volume-control">
+            <button class="icon-btn" id="btnMute" aria-label="Mute or unmute">
+              <svg id="iconVolOn" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3.5 7.2H6.5L10.5 4V14L6.5 10.8H3.5V7.2Z" />
+                <path d="M13 6.8a3.5 3.5 0 0 1 0 4.4" />
+              </svg>
+              <svg id="iconVolOff" class="hidden" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3.5 7.2H6.5L10.5 4V14L6.5 10.8H3.5V7.2Z" />
+                <line x1="13" y1="7" x2="16" y2="10" />
+                <line x1="16" y1="7" x2="13" y2="10" />
+              </svg>
+            </button>
+            <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" step="1" value="100" aria-label="Volume" />
+          </div>
+
+          <button class="icon-btn" id="btnCropToggle" aria-label="Crop video">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5.5 2.5v10h10" />
+              <path d="M12.5 15.5v-10h-10" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="transport-right">
+          <button class="compress-btn" id="btnCompress" aria-pressed="false">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5.5 2.5v3h-3" />
+              <path d="M10.5 13.5v-3h3" />
+              <path d="M2.5 5.5l3-3" />
+              <path d="M13.5 10.5l-3 3" />
+            </svg>
+            <span>Compress</span>
+          </button>
+
+          <button class="btn-secondary" id="btnSaveAs" aria-label="Save as">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2.5 4.5a1.5 1.5 0 0 1 1.5-1.5h2.7l1.3 1.5H12a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5v-7z" />
+            </svg>
+          </button>
+
+          <button class="btn-primary btn-cut" id="btnCutNow">
+            Cut
+          </button>
+        </div>
+      </div>
+
+      <div class="timeline-wrap" id="timelineWrap">
+        <div class="timeline-ruler timecode" id="timelineRuler"></div>
+
+        <div class="timeline-track" id="timelineTrack">
+          <div class="mask-left" id="maskLeft"></div>
+          <div class="mask-right" id="maskRight"></div>
+
+          <div class="selection-bar" id="selectionBar">
+            <div class="trim-handle handle-left" id="handleLeft">
+              <span class="handle-grip"></span>
+            </div>
+            <div class="trim-handle handle-right" id="handleRight">
+              <span class="handle-grip"></span>
+            </div>
+          </div>
+
+          <div class="playhead" id="playhead"></div>
+        </div>
+      </div>
+
+      <div class="readout-row timecode">
+        <button class="stamp-btn" id="btnSetIn">
+          <span class="stamp-label">Start</span>
+          <span class="stamp-val" id="inTimeVal">00:00.00</span>
+        </button>
+
+        <div class="duration-pill" id="durationPill">
+          <span id="durationLabel">00:00.00</span>
+        </div>
+
+        <button class="stamp-btn" id="btnSetOut">
+          <span class="stamp-label">End</span>
+          <span class="stamp-val" id="outTimeVal">00:00.00</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div class="drop-curtain" id="dropCurtain" aria-hidden="true">
+    <div class="drop-curtain-inner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 5v14" />
+        <path d="M5 12h14" />
+      </svg>
+      <span>Drop video to open</span>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="loadingOverlay" aria-hidden="true">
+    <div class="modal-card compact">
+      <div class="loader-ring"></div>
+      <div class="modal-title" id="loadingText">Inspecting video...</div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="exportOverlay" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-title" id="exportStatus">Cutting...</div>
+      <div class="progress-rail">
+        <div class="progress-bar" id="progressFill"></div>
+      </div>
+      <button class="btn-ghost-danger" id="btnCancelExport">Cancel</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
