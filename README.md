@@ -1,4 +1,4 @@
-[README.md](https://github.com/user-attachments/files/37085466/README.md)
+
 <div align="center">
 
 <img src="assets/LazyCut.png" alt="LazyCut" width="96" />
